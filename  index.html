@@ -1,0 +1,823 @@
+<!DOCTYPE html>
+<html lang="ja">
+<head>
+<meta charset="UTF-8">
+<meta name="viewport" content="width=device-width, initial-scale=1.0">
+<title>打撃タイプ診断 | Baseball Eye</title>
+<link rel="preconnect" href="https://fonts.googleapis.com">
+<link href="https://fonts.googleapis.com/css2?family=Noto+Sans+JP:wght@400;500;700;900&family=Inter:wght@600;700;800;900&display=swap" rel="stylesheet">
+<style>
+:root {
+  --navy:#0C1829;--navy2:#132038;--navy3:#1A2D4A;
+  --terra:#D4541E;--terra2:#E8622A;
+  --ivory:#F4F0E6;--ivory2:#E8E3D6;
+  --gold:#E5A820;--mint:#3DB584;--slate:#7A8EA8;--white:#FFFFFF;
+  --line:#06C755;
+  --p1:#3DB584;--p2:#3E9EE0;--p3:#E5A820;--p4:#E8622A;
+}
+*,*::before,*::after{box-sizing:border-box;margin:0;padding:0}
+html,body{height:100%}
+body{font-family:'Noto Sans JP',sans-serif;background:var(--navy);color:var(--ivory);min-height:100vh;overflow-x:hidden}
+
+.stars{position:fixed;inset:0;pointer-events:none;z-index:0;
+  background:radial-gradient(ellipse 70% 50% at 50% 100%,rgba(212,84,30,.15) 0%,transparent 70%),
+    radial-gradient(ellipse 40% 30% at 20% 30%,rgba(61,181,132,.04) 0%,transparent 60%),
+    radial-gradient(ellipse 40% 30% at 80% 20%,rgba(62,158,224,.04) 0%,transparent 60%)}
+
+.screen{display:none;position:relative;z-index:1;min-height:100vh}
+.screen.active{display:flex;flex-direction:column}
+
+/* ── TOP ── */
+#screen-top{justify-content:center;align-items:center;text-align:center;padding:40px 24px 60px}
+.logo{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;letter-spacing:.2em;text-transform:uppercase;
+  color:var(--terra2);margin-bottom:28px;display:flex;align-items:center;justify-content:center;gap:10px}
+.logo::before,.logo::after{content:'';width:28px;height:1px;background:var(--terra2);opacity:.5}
+.hero-visual{width:130px;height:130px;margin:0 auto 24px;position:relative}
+.hero-visual svg{width:100%;height:100%;display:block}
+.top-title{font-size:clamp(24px,6vw,46px);font-weight:900;line-height:1.15;letter-spacing:-.02em;margin-bottom:8px}
+.top-title em{font-style:normal;color:var(--terra2)}
+.top-sub{font-size:clamp(13px,3vw,15px);color:var(--slate);line-height:1.85;margin:16px auto 28px;max-width:360px}
+
+/* 対象バッジ */
+.target-badges{display:flex;justify-content:center;gap:8px;flex-wrap:wrap;margin-bottom:28px}
+.target-badge{font-size:11px;font-weight:700;padding:5px 14px;border-radius:99px;border:1.5px solid;display:flex;align-items:center;gap:5px}
+
+.phase-pills{display:flex;justify-content:center;flex-wrap:wrap;gap:8px;margin-bottom:36px}
+.phase-pill{display:flex;align-items:center;gap:6px;font-size:12px;font-weight:700;
+  padding:6px 14px;border-radius:99px;border:1.5px solid currentColor;opacity:.85}
+
+.btn-start{display:inline-flex;align-items:center;gap:10px;font-size:16px;font-weight:700;
+  letter-spacing:.04em;padding:16px 40px;border-radius:99px;background:var(--terra2);color:var(--white);
+  border:none;cursor:pointer;box-shadow:0 4px 24px rgba(232,98,42,.4);
+  transition:transform .15s,box-shadow .15s}
+.btn-start:hover{transform:translateY(-2px);box-shadow:0 8px 32px rgba(232,98,42,.5)}
+.btn-start:active{transform:translateY(0)}
+.top-note{font-size:12px;color:var(--slate);margin-top:14px}
+
+/* ── QUIZ ── */
+#screen-quiz{padding:0}
+.quiz-header{padding:20px 24px 0;display:flex;align-items:center;gap:12px}
+.quiz-back{font-size:13px;color:var(--slate);cursor:pointer;background:none;border:none;padding:4px 0}
+.quiz-back:hover{color:var(--ivory)}
+.progress-wrap{flex:1}
+.progress-track{height:4px;background:rgba(255,255,255,.1);border-radius:99px;overflow:hidden}
+.progress-fill{height:100%;border-radius:99px;
+  background:linear-gradient(to right,var(--p1),var(--p2),var(--p3),var(--p4));
+  transition:width .5s cubic-bezier(.22,1,.36,1)}
+.progress-text{font-family:'Inter',sans-serif;font-size:11px;font-weight:700;color:var(--slate);margin-top:6px;text-align:right}
+
+.quiz-body{flex:1;display:flex;flex-direction:column;justify-content:center;
+  padding:32px 24px 40px;max-width:560px;margin:0 auto;width:100%}
+
+.q-phase-tag{display:inline-flex;align-items:center;gap:7px;font-size:10px;font-weight:700;
+  letter-spacing:.12em;text-transform:uppercase;padding:4px 12px;border-radius:99px;
+  border:1.5px solid currentColor;margin-bottom:16px;opacity:.9}
+.q-phase-dot{width:6px;height:6px;border-radius:50%;background:currentColor}
+
+/* 対象ラベル */
+.q-target-label{display:inline-block;font-size:10px;font-weight:700;padding:3px 10px;
+  border-radius:6px;margin-bottom:12px;letter-spacing:.05em}
+
+.q-text{font-size:clamp(17px,4.5vw,23px);font-weight:700;line-height:1.55;margin-bottom:8px;letter-spacing:-.01em}
+.q-subtext{font-size:12px;color:var(--slate);line-height:1.6;margin-bottom:22px}
+
+.q-choices{display:flex;flex-direction:column;gap:10px}
+.q-choice{display:flex;align-items:flex-start;gap:14px;padding:14px 16px;border-radius:14px;
+  border:1.5px solid rgba(255,255,255,.1);background:rgba(255,255,255,.04);
+  cursor:pointer;transition:border-color .15s,background .15s,transform .1s;text-align:left}
+.q-choice:hover{border-color:rgba(255,255,255,.25);background:rgba(255,255,255,.08);transform:translateX(3px)}
+.q-choice:active{transform:translateX(1px)}
+.q-choice.selected{border-color:currentColor;background:rgba(255,255,255,.06)}
+.q-choice-emoji{font-size:20px;flex-shrink:0;margin-top:1px}
+.q-choice-text{font-size:14px;line-height:1.65;color:var(--ivory)}
+
+/* ── LOADING ── */
+#screen-loading{justify-content:center;align-items:center;text-align:center;padding:40px 24px}
+.loading-ball{font-size:60px;margin-bottom:24px;animation:spin 1.2s ease-in-out infinite}
+@keyframes spin{0%{transform:rotate(0deg) scale(1)}50%{transform:rotate(180deg) scale(1.1)}100%{transform:rotate(360deg) scale(1)}}
+.loading-title{font-size:20px;font-weight:700;margin-bottom:8px}
+.loading-sub{font-size:13px;color:var(--slate)}
+.loading-dots span{display:inline-block;width:6px;height:6px;border-radius:50%;
+  background:var(--terra2);margin:0 3px;animation:dot-pulse 1.2s ease-in-out infinite}
+.loading-dots span:nth-child(2){animation-delay:.2s}
+.loading-dots span:nth-child(3){animation-delay:.4s}
+@keyframes dot-pulse{0%,80%,100%{transform:scale(.6);opacity:.4}40%{transform:scale(1);opacity:1}}
+
+/* ── RESULT ── */
+#screen-result{padding:0 0 80px}
+.result-hero{padding:48px 24px 36px;text-align:center;position:relative;overflow:hidden}
+.result-hero::before{content:'';position:absolute;inset:0;
+  background:radial-gradient(ellipse 80% 60% at 50% 100%,currentColor,transparent 70%);opacity:.1}
+.result-type-badge{display:inline-block;font-family:'Inter',sans-serif;font-size:10px;font-weight:800;
+  letter-spacing:.15em;text-transform:uppercase;padding:4px 14px;border-radius:99px;
+  border:1.5px solid currentColor;margin-bottom:14px;color:currentColor;position:relative}
+.result-emoji{font-size:56px;margin-bottom:12px;display:block;position:relative}
+.result-name{font-size:clamp(26px,7vw,42px);font-weight:900;letter-spacing:-.02em;margin-bottom:6px;position:relative}
+.result-en{font-family:'Inter',sans-serif;font-size:12px;font-weight:700;letter-spacing:.1em;
+  text-transform:uppercase;color:var(--slate);margin-bottom:16px;position:relative}
+.result-lead{font-size:14px;color:rgba(244,240,230,.75);line-height:1.8;max-width:380px;margin:0 auto;position:relative}
+
+.result-body{padding:0 20px;max-width:560px;margin:0 auto}
+.result-card{background:rgba(255,255,255,.04);border:1px solid rgba(255,255,255,.09);
+  border-radius:16px;padding:20px 22px;margin-bottom:14px}
+.result-card-label{font-size:10px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;
+  color:currentColor;margin-bottom:12px;display:flex;align-items:center;gap:8px}
+.result-card-label::after{content:'';flex:1;height:1px;background:currentColor;opacity:.2}
+.result-desc{font-size:13px;color:rgba(244,240,230,.8);line-height:1.85}
+
+/* ドリル */
+.drill-list{list-style:none;margin-top:4px}
+.drill-item{display:flex;gap:12px;padding:10px 0;border-bottom:1px solid rgba(255,255,255,.06);
+  font-size:13px;color:rgba(244,240,230,.8);line-height:1.6;align-items:flex-start}
+.drill-item:last-child{border-bottom:none}
+.drill-num{font-family:'Inter',sans-serif;font-size:11px;font-weight:800;color:currentColor;
+  background:rgba(255,255,255,.06);width:24px;height:24px;border-radius:6px;
+  display:flex;align-items:center;justify-content:center;flex-shrink:0;margin-top:1px}
+
+/* ドリル対象タグ */
+.drill-target{display:inline-block;font-size:10px;font-weight:700;padding:1px 7px;border-radius:4px;
+  margin-left:6px;vertical-align:middle;opacity:.8}
+
+/* AI メッセージ */
+.ai-message-card{background:rgba(255,255,255,.06);border:1px solid rgba(255,255,255,.12);
+  border-left:3px solid currentColor;border-radius:16px;padding:20px 22px;margin-bottom:14px;position:relative}
+.ai-label{font-size:10px;font-weight:700;letter-spacing:.1em;text-transform:uppercase;
+  color:currentColor;margin-bottom:10px;display:flex;align-items:center;gap:6px}
+.ai-text{font-size:14px;line-height:1.9;color:var(--ivory);white-space:pre-wrap}
+.ai-cursor{display:inline-block;width:2px;height:1em;background:currentColor;margin-left:2px;
+  animation:blink .8s step-end infinite;vertical-align:text-bottom}
+@keyframes blink{0%,100%{opacity:1}50%{opacity:0}}
+
+/* スコアバー */
+.score-bars{display:flex;flex-direction:column;gap:10px;margin-top:4px}
+.score-row{display:flex;align-items:center;gap:10px}
+.score-label{font-size:12px;color:var(--slate);width:100px;flex-shrink:0}
+.score-track{flex:1;height:8px;background:rgba(255,255,255,.08);border-radius:99px;overflow:hidden}
+.score-bar{height:100%;border-radius:99px;transition:width 1.2s cubic-bezier(.22,1,.36,1)}
+.score-pct{font-family:'Inter',sans-serif;font-size:12px;font-weight:700;color:var(--ivory);width:34px;text-align:right}
+.score-best-label{font-size:11px;font-weight:700;padding:2px 8px;border-radius:4px;margin-left:4px;white-space:nowrap}
+
+/* LINE CTA */
+.line-cta{background:var(--line);border-radius:16px;padding:22px;text-align:center;
+  margin-bottom:14px;cursor:pointer;transition:opacity .15s;text-decoration:none;display:block}
+.line-cta:hover{opacity:.9}
+.line-cta-label{font-size:11px;font-weight:700;color:rgba(255,255,255,.75);margin-bottom:4px}
+.line-cta-title{font-size:17px;font-weight:700;color:#fff;line-height:1.4;margin-bottom:2px}
+.line-cta-sub{font-size:12px;color:rgba(255,255,255,.8)}
+
+.retry-btn{display:block;width:100%;padding:14px;background:rgba(255,255,255,.06);
+  border:1px solid rgba(255,255,255,.12);border-radius:14px;color:var(--slate);
+  font-size:14px;font-weight:700;cursor:pointer;transition:background .15s;text-align:center}
+.retry-btn:hover{background:rgba(255,255,255,.1);color:var(--ivory)}
+
+.fade-in{animation:fadeIn .4s ease forwards}
+@keyframes fadeIn{from{opacity:0;transform:translateY(12px)}to{opacity:1;transform:translateY(0)}}
+</style>
+</head>
+<body>
+<div class="stars"></div>
+
+<!-- TOP -->
+<div class="screen active" id="screen-top">
+  <p class="logo">Baseball Eye</p>
+  <!-- ボールアイコン -->
+  <div class="hero-visual">
+    <svg viewBox="0 0 160 160" xmlns="http://www.w3.org/2000/svg" role="img" aria-label="野球ボール">
+      <defs>
+        <radialGradient id="ballWhite" cx="38%" cy="32%" r="65%">
+          <stop offset="0%" stop-color="#ffffff"/>
+          <stop offset="55%" stop-color="#f8f8f8"/>
+          <stop offset="100%" stop-color="#e8e8e8"/>
+        </radialGradient>
+        <filter id="ballShadow" x="-20%" y="-20%" width="140%" height="140%">
+          <feDropShadow dx="0" dy="6" stdDeviation="10" flood-color="#000" flood-opacity="0.35"/>
+        </filter>
+        <filter id="ballGlowWhite" x="-30%" y="-30%" width="160%" height="160%">
+          <feGaussianBlur stdDeviation="8" result="blur"/>
+          <feColorMatrix in="blur" type="matrix" values="1 0.8 0.5 0 0  1 0.8 0.5 0 0  1 0.8 0.5 0 0  0 0 0 0.25 0" result="coloredBlur"/>
+          <feMerge><feMergeNode in="coloredBlur"/><feMergeNode in="SourceGraphic"/></feMerge>
+        </filter>
+      </defs>
+
+      <!-- グロー（背後の光） -->
+      <circle cx="80" cy="82" r="64" fill="#E8622A" opacity="0.12"/>
+      <circle cx="80" cy="82" r="52" fill="#fff" opacity="0.04"/>
+
+      <!-- ボール本体 -->
+      <circle cx="80" cy="78" r="58" fill="url(#ballWhite)" filter="url(#ballShadow)"/>
+
+      <!-- ボールのハイライト -->
+      <ellipse cx="62" cy="56" rx="16" ry="10" fill="white" opacity="0.45" transform="rotate(-20,62,56)"/>
+
+      <!-- 縫い目（左側・赤） -->
+      <!-- 左の縫い目アーチ（上） -->
+      <path d="M52,36 C38,44 32,60 36,76" fill="none" stroke="#D0021B" stroke-width="3" stroke-linecap="round"/>
+      <!-- 左の縫い目アーチ（下） -->
+      <path d="M36,84 C34,100 40,114 52,122" fill="none" stroke="#D0021B" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- 縫い目（右側・赤） -->
+      <!-- 右の縫い目アーチ（上） -->
+      <path d="M108,36 C122,44 128,60 124,76" fill="none" stroke="#D0021B" stroke-width="3" stroke-linecap="round"/>
+      <!-- 右の縫い目アーチ（下） -->
+      <path d="M124,84 C126,100 120,114 108,122" fill="none" stroke="#D0021B" stroke-width="3" stroke-linecap="round"/>
+
+      <!-- 縫い目の横糸（左上） -->
+      <line x1="48" y1="44" x2="56" y2="47" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="44" y1="52" x2="53" y2="54" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="42" y1="61" x2="51" y2="62" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="42" y1="70" x2="51" y2="70" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- 縫い目の横糸（左下） -->
+      <line x1="42" y1="88" x2="51" y2="88" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="43" y1="97" x2="52" y2="96" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="46" y1="106" x2="55" y2="104" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="51" y1="114" x2="59" y2="111" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- 縫い目の横糸（右上） -->
+      <line x1="112" y1="44" x2="104" y2="47" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="116" y1="52" x2="107" y2="54" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="118" y1="61" x2="109" y2="62" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="118" y1="70" x2="109" y2="70" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+
+      <!-- 縫い目の横糸（右下） -->
+      <line x1="118" y1="88" x2="109" y2="88" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="117" y1="97" x2="108" y2="96" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="114" y1="106" x2="105" y2="104" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+      <line x1="109" y1="114" x2="101" y2="111" stroke="#D0021B" stroke-width="2" stroke-linecap="round"/>
+    </svg>
+  </div>
+  <h1 class="top-title">なぜ試合で<br><em>打てないのか</em><br>分かる診断</h1>
+  <p class="top-sub">8つの質問に答えるだけで、お子さんの打撃の「弱点フェーズ」を特定。小学生から中学生まで対応しています。</p>
+
+  <div class="target-badges">
+    <span class="target-badge" style="color:var(--mint);border-color:var(--mint)">⚾ 小学生対応</span>
+    <span class="target-badge" style="color:var(--p2);border-color:var(--p2)">⚾ 中学生以上対応</span>
+    <span class="target-badge" style="color:var(--gold);border-color:var(--gold)">👨‍👩‍👦 保護者も一緒に</span>
+  </div>
+
+  <button class="btn-start" onclick="showAgeSelect()">⚾ 診断スタート</button>
+  <p class="top-note">無料・約3分・全8問</p>
+</div>
+
+<!-- 学年選択モーダル -->
+<div class="screen" id="screen-age">
+  <div style="flex:1;display:flex;flex-direction:column;justify-content:center;align-items:center;text-align:center;padding:40px 24px">
+    <p style="font-size:11px;font-weight:700;letter-spacing:.12em;text-transform:uppercase;color:var(--terra2);margin-bottom:16px">STEP 0 / 8</p>
+    <h2 style="font-size:clamp(20px,5vw,32px);font-weight:900;line-height:1.4;margin-bottom:8px">診断する選手は<br>どちらですか？</h2>
+    <p style="font-size:13px;color:var(--slate);margin-bottom:36px;line-height:1.7">学年によって質問内容が最適化されます</p>
+    <div style="display:flex;flex-direction:column;gap:12px;width:100%;max-width:400px">
+      <button onclick="setAge('elementary')" style="padding:20px 24px;border-radius:16px;border:2px solid var(--p1);background:rgba(61,181,132,.08);color:var(--ivory);cursor:pointer;text-align:left;transition:background .15s">
+        <div style="font-size:20px;margin-bottom:6px">⚾</div>
+        <div style="font-size:16px;font-weight:700;color:var(--p1);margin-bottom:4px">小学生（4〜6年生）</div>
+        <div style="font-size:12px;color:var(--slate);line-height:1.6">変化球が少ない環境。直球・スローボール中心の診断</div>
+      </button>
+      <button onclick="setAge('junior')" style="padding:20px 24px;border-radius:16px;border:2px solid var(--p2);background:rgba(62,158,224,.08);color:var(--ivory);cursor:pointer;text-align:left;transition:background .15s">
+        <div style="font-size:20px;margin-bottom:6px">⚾</div>
+        <div style="font-size:16px;font-weight:700;color:var(--p2);margin-bottom:4px">中学生以上（中学生・高校生・社会人）</div>
+        <div style="font-size:12px;color:var(--slate);line-height:1.6">変化球・緩急が増える環境。球種への対応も含む診断</div>
+      </button>
+    </div>
+    <button onclick="showScreen('screen-top')" style="margin-top:24px;background:none;border:none;color:var(--slate);font-size:13px;cursor:pointer">← 戻る</button>
+  </div>
+</div>
+
+<!-- QUIZ -->
+<div class="screen" id="screen-quiz">
+  <div class="quiz-header">
+    <button class="quiz-back" onclick="goBack()">← 戻る</button>
+    <div class="progress-wrap">
+      <div class="progress-track">
+        <div class="progress-fill" id="progress-fill" style="width:0%"></div>
+      </div>
+      <div class="progress-text" id="progress-text">1 / 8</div>
+    </div>
+  </div>
+  <div class="quiz-body" id="quiz-body"></div>
+</div>
+
+<!-- LOADING -->
+<div class="screen" id="screen-loading">
+  <div class="loading-ball">⚾</div>
+  <div class="loading-title">診断中...</div>
+  <div class="loading-sub" id="loading-msg">あなたの回答を分析しています</div>
+  <br>
+  <div class="loading-dots"><span></span><span></span><span></span></div>
+</div>
+
+<!-- RESULT -->
+<div class="screen" id="screen-result">
+  <div class="result-hero" id="result-hero">
+    <span class="result-type-badge" id="result-badge">診断結果</span>
+    <span class="result-emoji" id="result-emoji">⚾</span>
+    <h2 class="result-name" id="result-name">-</h2>
+    <p class="result-en" id="result-en">-</p>
+    <p class="result-lead" id="result-lead">-</p>
+  </div>
+  <div class="result-body" id="result-body"></div>
+</div>
+
+<script>
+// ===================== QUESTIONS =====================
+// 小学生・中学生共通の質問（Q1〜Q5、Q7・Q8）
+// Q6のみ学年で差し替え
+
+const Q_COMMON_1_5 = [
+  // Q1 見る①
+  {
+    phase:1, color:'var(--p1)', label:'PHASE 1 — 見る', key:'p1',
+    target: null,
+    text:'試合で打席に立ったとき、ボールがどのくらいよく見えていますか？',
+    sub: 'ピッチャーが投げてから、バットに当てるまでのボールの見え方を教えてください',
+    choices:[
+      {emoji:'⚾', text:'ゆっくり大きく見える。どこに来るか早めに分かる', score:0},
+      {emoji:'👀', text:'だいたい見えているけど、速い球だと間に合わないことがある', score:1},
+      {emoji:'😵', text:'速い球は見えず、気づいたらスイングしている感じ', score:2},
+    ]
+  },
+  // Q2 見る②
+  {
+    phase:1, color:'var(--p1)', label:'PHASE 1 — 見る', key:'p1',
+    target: null,
+    text:'ピッチャーの「どのあたり」を見てボールを待っていますか？',
+    sub: '打席に入ったとき、目線はどこに向いていますか？',
+    choices:[
+      {emoji:'🎯', text:'ピッチャーの手元（ボールを離す瞬間）を意識して見ている', score:0},
+      {emoji:'🌀', text:'なんとなくピッチャー全体を見ている', score:1},
+      {emoji:'❓', text:'どこを見ればいいかよく分からない', score:2},
+    ]
+  },
+  // Q3 判断①
+  {
+    phase:2, color:'var(--p2)', label:'PHASE 2 — 判断', key:'p2',
+    target: null,
+    text:'「振る・振らない」を決めるとき、迷うことがありますか？',
+    sub: '打席でスイングするかどうか、どんなふうに決めていますか？',
+    choices:[
+      {emoji:'⚡', text:'ほとんど迷わない。来た球に自然に反応できる', score:0},
+      {emoji:'🤔', text:'たまに迷う。特に追い込まれると決められないことがある', score:1},
+      {emoji:'😰', text:'いつも「振っていいのかな」と考えながらスイングしている', score:2},
+    ]
+  },
+  // Q4 判断②
+  {
+    phase:2, color:'var(--p2)', label:'PHASE 2 — 判断', key:'p2',
+    target: null,
+    text:'打席に入る前に「この球を打つ」と決めることがありますか？',
+    sub: 'バッターボックスに立つ前の準備について教えてください',
+    choices:[
+      {emoji:'📋', text:'必ず決めてから入る。どのコースを狙うか頭に入っている', score:0},
+      {emoji:'🎲', text:'たまに決めることもあるが、毎回ではない', score:1},
+      {emoji:'🚪', text:'特に決めずに「来た球を打てばいい」で入ることが多い', score:2},
+    ]
+  },
+  // Q5 タイミング① ※共通
+  {
+    phase:3, color:'var(--p3)', label:'PHASE 3 — タイミング', key:'p3',
+    target: null,
+    text:'速いボールに対して、スイングが「間に合わない」ことがありますか？',
+    sub: '打席で速いストレートを投げられたときの感覚を教えてください',
+    choices:[
+      {emoji:'🚀', text:'ほとんど間に合う。速い球でもしっかりタイミングを合わせられる', score:0},
+      {emoji:'⏱️', text:'たまに詰まったり、空振りになることがある', score:1},
+      {emoji:'💨', text:'速い球はほとんど打てない。気づいたら通り過ぎている', score:2},
+    ]
+  },
+];
+
+// Q6: 小学生版（変化球なし）
+const Q6_ELEMENTARY = {
+  phase:3, color:'var(--p3)', label:'PHASE 3 — タイミング', key:'p3',
+  target:'elementary',
+  text:'山なりの緩いボールやゆっくりした球に対して、「前に突っ込む（体が先に出る）」ことがありますか？',
+  sub: '小学生の試合では緩いボールも多く来ます。そういう球への対応を教えてください',
+  choices:[
+    {emoji:'🏄', text:'あまりない。ゆっくりした球でも待ってからしっかり打てる', score:0},
+    {emoji:'🌊', text:'たまに体が前に出てしまう。待ちきれずに空振りすることがある', score:1},
+    {emoji:'🌀', text:'緩い球が苦手。いつも前に突っ込んでしまって当たらない', score:2},
+  ]
+};
+
+// Q6: 中学生版（変化球あり）
+const Q6_JUNIOR = {
+  phase:3, color:'var(--p3)', label:'PHASE 3 — タイミング', key:'p3',
+  target:'junior',
+  text:'変化球（カーブ・スライダーなど）に「体が前に出る（泳がされる）」ことがありますか？',
+  sub: '緩急のある投球に対してのタイミングの取り方を教えてください（中学生以上向けの質問）',
+  choices:[
+    {emoji:'🏄', text:'あまりない。緩い球でもタイミングを崩されずに打てる', score:0},
+    {emoji:'🌊', text:'たまに泳ぐ。うまく待てずに体が前に出ることがある', score:1},
+    {emoji:'🌀', text:'変化球はほぼ打てない。崩されてばかり', score:2},
+  ]
+};
+
+const Q_COMMON_7_8 = [
+  // Q7 動く①
+  {
+    phase:4, color:'var(--p4)', label:'PHASE 4 — 動く', key:'p4',
+    target: null,
+    text:'スイングするとき、どんな感覚でバットを振っていますか？',
+    sub: '体のどこを使ってスイングしているかを教えてください',
+    choices:[
+      {emoji:'💪', text:'足や腰から体全体が回る感覚で、自然に力がバットに伝わる', score:0},
+      {emoji:'🦾', text:'腕でバットを振っている感じが強い。体全体が使えているか分からない', score:1},
+      {emoji:'😓', text:'力の入れ方がよく分からない。思い切り振っても飛ばない', score:2},
+    ]
+  },
+  // Q8 動く②
+  {
+    phase:4, color:'var(--p4)', label:'PHASE 4 — 動く', key:'p4',
+    target: null,
+    text:'練習（素振り・バッティング練習）と試合で、スイングの感触が変わると感じますか？',
+    sub: '練習のときと試合のときで体の動きが違うかどうかを教えてください',
+    choices:[
+      {emoji:'✅', text:'あまり変わらない。練習と同じ感覚でスイングできる', score:0},
+      {emoji:'🔄', text:'少し変わる。試合になると体が固まって練習通りに動けないことがある', score:1},
+      {emoji:'🆚', text:'全然違う。練習では打てるのに、試合だと体が別物のように動かない', score:2},
+    ]
+  },
+];
+
+// ===================== RESULTS =====================
+const RESULTS = {
+  p1: {
+    name:'情報不足タイプ', en:'Visual Weakness', emoji:'👁️',
+    color:'var(--p1)', colorHex:'#3DB584',
+    lead:'ボールを「見る力」に課題があります。フォームより先に、目から入る情報の質を上げることが最優先です。',
+    cause_elementary:'投手の手元（リリースポイント）を正確に捉えられていないため、ボールの情報が少ない状態でスイングしています。小学生の試合では特に、緊張すると視野が狭まり「なんとなく振る」ことが増えます。',
+    cause_junior:'投手のリリースポイントを正確に捉えられていないため、ボールの情報が少ない状態で判断しています。中学生になると球速が上がり、見る力の差がそのまま打率の差になります。',
+    drills_elementary:[
+      {text:'リリースを声で追う練習：投球のたびに「今！」と声に出してボールを目で追う。一人でもできる', target:'小学生'},
+      {text:'ソフトトスで「縫い目を見る」練習：ボールのどこかを一点決めて見ながら打つ', target:'小学生'},
+      {text:'試合動画を毎回スロー再生：ピッチャーの手元から目線を外していないか確認する', target:'保護者と一緒に'},
+    ],
+    drills_junior:[
+      {text:'リリースポイントを「声に出す」練習：投球のたびに「今！」と声に出してボールを追う', target:'中学生'},
+      {text:'ソフトトスでボールの縫い目を見ながら打つ（球種の判断はしなくていい）', target:'中学生'},
+      {text:'試合動画のリリース後を一時停止して、ボールの軌道を確認する習慣をつける', target:'保護者と一緒に'},
+    ],
+  },
+  p2: {
+    name:'迷い打ちタイプ', en:'Decision Weakness', emoji:'🤔',
+    color:'var(--p2)', colorHex:'#3E9EE0',
+    lead:'「振る・振らない」の判断に迷いがあります。基準がないと体は無意識にブレーキをかけます。',
+    cause_elementary:'打席に入るときに「どのボールを打つか」の基準がないため、来た球に対してとっさに迷いが生まれます。小学生に多い「なんとなく振る」は、迷いながらスイングしているサインです。',
+    cause_junior:'判断基準が曖昧なため、スイング中に「打てるかな」と考えてしまいます。迷いながら振ると腕が縮こまり、インパクトの瞬間に力が逃げます。追い込まれると特に悪化します。',
+    drills_elementary:[
+      {text:'打席に入る前に「高めの球を打つ」など一言だけ決めてから立つ。毎打席必ず', target:'小学生'},
+      {text:'「振る！」「見る！」と声に出しながら素振りする判断素振り練習（1日20回）', target:'小学生'},
+      {text:'試合後に「なぜ振らなかったか」をお子さんと一緒に確認する振り返りを習慣に', target:'保護者と一緒に'},
+    ],
+    drills_junior:[
+      {text:'打席に入る前に「インコース速球だけ狙う」など1球種・1ゾーンに絞って決める', target:'中学生'},
+      {text:'「振る」「振らない」を声に出しながら素振りする判断素振り（毎日50回）', target:'中学生'},
+      {text:'試合動画で「見送った打席」を分析し、なぜ振らなかったかを毎回言語化する', target:'保護者と一緒に'},
+    ],
+  },
+  p3: {
+    name:'リズム崩れタイプ', en:'Timing Weakness', emoji:'⏱️',
+    color:'var(--p3)', colorHex:'#E5A820',
+    lead:'タイミングが安定していません。速い球に詰まり、緩い球に前に出る。どちらも「リズムの崩れ」が原因です。',
+    cause_elementary:'体を動かし始めるタイミングが毎打席バラバラです。小学生の試合では速い球と緩い球が混ざることが多く、一定のリズムで待てないと対応できません。緊張するとさらにリズムが崩れやすくなります。',
+    cause_junior:'投手のモーションに合わせたリズムがまだ体に刻まれていないため、速球では遅れ、変化球では早く動きすぎる状態になっています。緩急対応力がこの学年では特に重要です。',
+    drills_elementary:[
+      {text:'「イチ・ニ・サン」と声に出しながら素振り。足を上げるタイミングを一定にする練習（毎日30回）', target:'小学生'},
+      {text:'山なりボールと速いボールを交互にトスしてもらい、どちらもタイミングを合わせる練習', target:'保護者と一緒に'},
+      {text:'試合動画でタイミングが合った打席と合わなかった打席の違いを探す', target:'保護者と一緒に'},
+    ],
+    drills_junior:[
+      {text:'「イチ・ニ・サン」と声に出しながら素振り。一定リズムを体に刻む（毎日50回）', target:'中学生'},
+      {text:'緩急対応練習：山なり→速球→山なりの順でトスしてもらい、崩されない待ちを練習する', target:'保護者と一緒に'},
+      {text:'試合動画でタイミングが合った/合わなかった打席を並べて違いを分析する', target:'保護者と一緒に'},
+    ],
+  },
+  p4: {
+    name:'再現性なしタイプ', en:'Movement Weakness', emoji:'🔄',
+    color:'var(--p4)', colorHex:'#E8622A',
+    lead:'練習では打てるのに試合では打てない。これはフォームの問題ではなく、動きの「再現性」の問題です。',
+    cause_elementary:'下半身→体幹→腕への力の伝達がまだ体に定着していません。小学生は体幹が未発達なため、緊張すると腕だけで振る動きに戻りやすく、練習と試合でまったく違うスイングになってしまいます。',
+    cause_junior:'力の伝達ルート（下半身→体幹→腕）がまだ試合で再現できていません。練習では意識できても、試合のプレッシャーで腕だけのスイングに戻ってしまいます。体幹強化と反復練習がカギです。',
+    drills_elementary:[
+      {text:'バットを持たずに「腰だけ回転させる素振り」を毎日30回。下半身から動く感覚を体に覚えさせる', target:'小学生'},
+      {text:'壁に手をついて腰を回すだけで投球動作に合わせる「壁回転ドリル」で感覚をつかむ', target:'小学生'},
+      {text:'試合後にスイングをスマホで撮影し、練習時の動画と並べて比較する', target:'保護者と一緒に'},
+    ],
+    drills_junior:[
+      {text:'バットなし「腰回転素振り」を毎日50回。下半身から体幹への力の伝達を刻む', target:'中学生'},
+      {text:'壁ドリル：壁に手をついて体幹の回転だけでスイングする感覚を体感する', target:'中学生'},
+      {text:'試合動画でインパクトの瞬間をスロー再生し、どの部位から動いているか確認する', target:'保護者と一緒に'},
+    ],
+  },
+};
+
+// ===================== STATE =====================
+let currentQ = 0;
+let scores = {p1:0, p2:0, p3:0, p4:0};
+let answers = [];
+let ageGroup = 'elementary'; // 'elementary' | 'junior'
+let questions = [];
+
+function buildQuestions(age) {
+  const q6 = age === 'elementary' ? Q6_ELEMENTARY : Q6_JUNIOR;
+  return [...Q_COMMON_1_5, q6, ...Q_COMMON_7_8];
+}
+
+// ===================== SCREENS =====================
+function showScreen(id) {
+  document.querySelectorAll('.screen').forEach(s => s.classList.remove('active'));
+  document.getElementById(id).classList.add('active');
+  window.scrollTo(0,0);
+}
+
+function showAgeSelect() { showScreen('screen-age'); }
+
+function setAge(age) {
+  ageGroup = age;
+  questions = buildQuestions(age);
+  currentQ = 0;
+  scores = {p1:0, p2:0, p3:0, p4:0};
+  answers = [];
+  showScreen('screen-quiz');
+  renderQuestion();
+}
+
+// ===================== QUIZ =====================
+function renderQuestion() {
+  const q = questions[currentQ];
+  const pct = Math.round((currentQ / questions.length) * 100);
+  document.getElementById('progress-fill').style.width = pct + '%';
+  document.getElementById('progress-text').textContent = (currentQ+1) + ' / ' + questions.length;
+
+  const body = document.getElementById('quiz-body');
+  body.innerHTML = '';
+  body.className = 'quiz-body fade-in';
+
+  // フェーズタグ
+  const tag = document.createElement('div');
+  tag.className = 'q-phase-tag';
+  tag.style.color = q.color;
+  tag.innerHTML = `<span class="q-phase-dot"></span>${q.label}`;
+  body.appendChild(tag);
+
+  // 対象ラベル（Q6のみ）
+  if (q.target) {
+    const tl = document.createElement('div');
+    tl.className = 'q-target-label';
+    tl.style.background = q.target === 'elementary'
+      ? 'rgba(61,181,132,.15)' : 'rgba(62,158,224,.15)';
+    tl.style.color = q.target === 'elementary' ? 'var(--p1)' : 'var(--p2)';
+    tl.textContent = q.target === 'elementary' ? '⚾ 小学生向けの質問' : '⚾ 中学生以上向けの質問';
+    body.appendChild(tl);
+  }
+
+  // 質問文
+  const qt = document.createElement('div');
+  qt.className = 'q-text';
+  qt.textContent = q.text;
+  body.appendChild(qt);
+
+  if (q.sub) {
+    const qs = document.createElement('div');
+    qs.className = 'q-subtext';
+    qs.textContent = q.sub;
+    body.appendChild(qs);
+  }
+
+  // 選択肢
+  const choices = document.createElement('div');
+  choices.className = 'q-choices';
+  q.choices.forEach((c,i) => {
+    const btn = document.createElement('button');
+    btn.className = 'q-choice';
+    btn.style.color = q.color;
+    btn.innerHTML = `<span class="q-choice-emoji">${c.emoji}</span><span class="q-choice-text">${c.text}</span>`;
+    btn.onclick = () => selectAnswer(i, c.score, q.key);
+    choices.appendChild(btn);
+  });
+  body.appendChild(choices);
+}
+
+function selectAnswer(idx, score, key) {
+  const btns = document.querySelectorAll('.q-choice');
+  btns.forEach(b => b.style.pointerEvents = 'none');
+  btns[idx].classList.add('selected');
+  scores[key] = (scores[key]||0) + score;
+  answers.push({q:currentQ, choice:idx, score, key});
+  setTimeout(() => {
+    currentQ++;
+    if (currentQ < questions.length) renderQuestion();
+    else showLoading();
+  }, 320);
+}
+
+function goBack() {
+  if (currentQ > 0) {
+    const last = answers.pop();
+    scores[last.key] -= last.score;
+    currentQ--;
+    renderQuestion();
+  } else {
+    showScreen('screen-age');
+  }
+}
+
+// ===================== LOADING =====================
+const loadingMsgs = [
+  'あなたの回答を分析しています',
+  '4つのフェーズでスコアを集計中',
+  '弱点フェーズを特定しています',
+  'パーソナルアドバイスを準備中',
+];
+function showLoading() {
+  showScreen('screen-loading');
+  let i = 0;
+  const el = document.getElementById('loading-msg');
+  const iv = setInterval(() => { i=(i+1)%loadingMsgs.length; el.textContent=loadingMsgs[i]; }, 900);
+  setTimeout(() => { clearInterval(iv); showResult(); }, 3000);
+}
+
+// ===================== RESULT =====================
+function getWeakPhase() {
+  let max = -1, key = 'p4';
+  ['p1','p2','p3','p4'].forEach(k => { if(scores[k]>max){max=scores[k];key=k;} });
+  return key;
+}
+
+function showResult() {
+  const weakKey = getWeakPhase();
+  const r = RESULTS[weakKey];
+  const isElem = ageGroup === 'elementary';
+  const cause = isElem ? r.cause_elementary : r.cause_junior;
+  const drills = isElem ? r.drills_elementary : r.drills_junior;
+  const ageLabel = isElem ? '小学生' : '中学生以上';
+
+  // hero
+  const hero = document.getElementById('result-hero');
+  hero.style.color = r.color;
+  document.getElementById('result-badge').textContent = `診断結果（${ageLabel}）`;
+  document.getElementById('result-badge').style.color = r.color;
+  document.getElementById('result-emoji').textContent = r.emoji;
+  document.getElementById('result-name').textContent = r.name;
+  document.getElementById('result-en').textContent = r.en;
+  document.getElementById('result-lead').textContent = r.lead;
+
+  const body = document.getElementById('result-body');
+  body.innerHTML = '';
+
+  // スコアカード
+  const maxScore = 4;
+  const scoreCard = document.createElement('div');
+  scoreCard.className = 'result-card fade-in';
+  scoreCard.style.color = r.color;
+  scoreCard.innerHTML = `
+    <div class="result-card-label">4フェーズ スコア（高いほど課題あり）</div>
+    <div class="score-bars">
+      ${['p1','p2','p3','p4'].map(k => {
+        const rd = RESULTS[k];
+        const pct = Math.round((scores[k]/maxScore)*100);
+        const isBest = k === weakKey;
+        return `<div class="score-row">
+          <span class="score-label">${rd.emoji} ${rd.name.replace('タイプ','')}</span>
+          <div class="score-track">
+            <div class="score-bar" style="width:0%;background:${rd.colorHex}" data-pct="${pct}"></div>
+          </div>
+          <span class="score-pct">${pct}%</span>
+          ${isBest?`<span class="score-best-label" style="background:${rd.colorHex}22;color:${rd.colorHex}">弱点</span>`:''}
+        </div>`;
+      }).join('')}
+    </div>`;
+  body.appendChild(scoreCard);
+
+  // AIメッセージカード
+  const aiCard = document.createElement('div');
+  aiCard.className = 'ai-message-card fade-in';
+  aiCard.style.color = r.color;
+  aiCard.innerHTML = `
+    <div class="ai-label">✦ Baseball Eye からのメッセージ</div>
+    <div class="ai-text" id="ai-text"><span class="ai-cursor" style="background:${r.colorHex}"></span></div>`;
+  body.appendChild(aiCard);
+
+  // 原因カード
+  const causeCard = document.createElement('div');
+  causeCard.className = 'result-card fade-in';
+  causeCard.style.color = r.color;
+  causeCard.innerHTML = `
+    <div class="result-card-label">なぜ打てないのか — ${ageLabel}の場合の原因</div>
+    <p class="result-desc">${cause}</p>`;
+  body.appendChild(causeCard);
+
+  // ドリルカード
+  const drillCard = document.createElement('div');
+  drillCard.className = 'result-card fade-in';
+  drillCard.style.color = r.color;
+  drillCard.innerHTML = `
+    <div class="result-card-label">今日からできる改善ドリル</div>
+    <ul class="drill-list">
+      ${drills.map((d,i) => `<li class="drill-item">
+        <span class="drill-num">${i+1}</span>
+        <div>
+          ${d.text}
+          <span class="drill-target" style="background:${r.colorHex}18;color:${r.colorHex}">📌 ${d.target}</span>
+        </div>
+      </li>`).join('')}
+    </ul>`;
+  body.appendChild(drillCard);
+
+  // LINE CTA
+  const cta = document.createElement('a');
+  cta.href = 'https://lin.ee/xt1piKC';
+  cta.target = '_blank';
+  cta.className = 'line-cta fade-in';
+  cta.innerHTML = `
+    <div class="line-cta-label">次のステップ</div>
+    <div class="line-cta-title">🟢 試合動画を送って、実際の打席で何が起きているかを分析してもらう</div>
+    <div class="line-cta-sub">Baseball Eye 公式LINE → lin.ee/xt1piKC</div>`;
+  body.appendChild(cta);
+
+  // リトライ
+  const retry = document.createElement('button');
+  retry.className = 'retry-btn fade-in';
+  retry.textContent = '↺ もう一度診断する';
+  retry.onclick = () => { showScreen('screen-age'); };
+  body.appendChild(retry);
+
+  showScreen('screen-result');
+
+  // スコアバーアニメ
+  setTimeout(() => {
+    document.querySelectorAll('.score-bar').forEach(bar => { bar.style.width = bar.dataset.pct + '%'; });
+  }, 300);
+
+  // AIメッセージ生成
+  streamAIMessage(weakKey, ageLabel, r.colorHex);
+}
+
+// ===================== AI =====================
+async function streamAIMessage(weakKey, ageLabel, colorHex) {
+  const el = document.getElementById('ai-text');
+  if (!el) return;
+  const r = RESULTS[weakKey];
+  const scoreText = Object.entries(scores).map(([k,v]) => `${RESULTS[k].name}:${v}点`).join('、');
+  const prompt = `あなたはBaseball Eye（少年野球の打撃改善サービス）のコーチです。
+以下の診断結果を受けた${ageLabel}の保護者に向けて、温かく励ましながら具体的な希望を伝えるメッセージを日本語で書いてください。
+
+診断結果：${r.name}（${ageLabel}）
+各フェーズスコア（高いほど課題）：${scoreText}
+
+条件：
+- 150〜200字程度
+- 保護者目線で「お子さん」と呼ぶ
+- ${ageLabel==='小学生'?'変化球がほぼない環境・体がまだ発達途中':'変化球・緩急が増える環境（中学生・高校生・社会人も含む）'}）を踏まえる
+- 「原因が分かった今が一番の転機」という希望を伝える
+- Baseball Eyeのサポートに軽く触れる
+- 絵文字を2〜3個使う
+- 診断タイプ名は使わず、弱点の内容を具体的な言葉で表現する
+- マークダウン記法は使わない`;
+
+  try {
+    const response = await fetch('https://api.anthropic.com/v1/messages', {
+      method:'POST',
+      headers:{'Content-Type':'application/json'},
+      body:JSON.stringify({model:'claude-sonnet-4-6',max_tokens:1000,stream:true,
+        messages:[{role:'user',content:prompt}]})
+    });
+    if (!response.ok) throw new Error('API error');
+    const reader = response.body.getReader();
+    const decoder = new TextDecoder();
+    let text = '';
+    while (true) {
+      const {done,value} = await reader.read();
+      if (done) break;
+      const chunk = decoder.decode(value);
+      for (const line of chunk.split('\n')) {
+        if (line.startsWith('data: ')) {
+          const data = line.slice(6).trim();
+          if (data==='[DONE]') break;
+          try {
+            const parsed = JSON.parse(data);
+            if (parsed.type==='content_block_delta' && parsed.delta?.type==='text_delta') {
+              text += parsed.delta.text;
+              el.innerHTML = text + `<span class="ai-cursor" style="background:${colorHex}"></span>`;
+            }
+          } catch {}
+        }
+      }
+    }
+    el.innerHTML = text;
+  } catch {
+    const fallback = `お子さんの打撃の課題が、今日はっきりしました ⚾\n\n「なぜ試合で打てないのか」が分からないまま練習を続けるのは、地図なしで目的地を目指すようなもの。でも今日、その地図が手に入りました。\n\nBaseball Eyeでは、実際の試合動画をもとにさらに詳しく分析し、具体的な改善プランをご提供しています。一緒に「試合で打てる選手」を目指しましょう 💪✨`;
+    typewriter(el, fallback, colorHex);
+  }
+}
+
+function typewriter(el, text, colorHex) {
+  let i = 0;
+  el.innerHTML = `<span class="ai-cursor" style="background:${colorHex}"></span>`;
+  const iv = setInterval(() => {
+    if (i < text.length) {
+      el.innerHTML = text.slice(0,++i) + `<span class="ai-cursor" style="background:${colorHex}"></span>`;
+    } else { clearInterval(iv); el.innerHTML = text; }
+  }, 28);
+}
+</script>
+</body>
+</html>
